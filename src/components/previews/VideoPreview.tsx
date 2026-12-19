@@ -159,7 +159,10 @@ const VideoPreview: FC<{ file: OdFileObject }> = ({ file }) => {
             btnImage="/players/iina.png"
           />
           <DownloadButton
-            onClickCallback={() => window.open(`vlc://${getBaseUrl()}${videoUrl}`)}
+            onClickCallback={() => {
+              // Same-tab navigation: no leftover about:blank tab when the vlc:// handler launches
+              window.location.href = `vlc://${getBaseUrl()}${videoUrl}`
+            }}
             btnText="VLC"
             btnImage="/players/vlc.png"
           />
