@@ -160,8 +160,11 @@ const VideoPreview: FC<{ file: OdFileObject }> = ({ file }) => {
           />
           <DownloadButton
             onClickCallback={() => {
-              // Same-tab navigation: no leftover about:blank tab when the vlc:// handler launches
+              // Try the vlc:// handoff, and always copy the direct link as a fallback
+              // (VLC on Windows has no protocol handler by default, so the link is the reliable path)
               window.location.href = `vlc://${getBaseUrl()}${videoUrl}`
+              clipboard.copy(`${getBaseUrl()}${videoUrl}`)
+              toast.success('Link copied. If VLC did not open, press Ctrl+N in VLC and paste it.')
             }}
             btnText="VLC"
             btnImage="/players/vlc.png"
