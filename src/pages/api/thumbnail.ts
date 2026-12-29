@@ -5,6 +5,7 @@ import axios from 'redaxios'
 
 import { checkAuthRoute, encodePath, getAccessToken } from '.'
 import apiConfig from '../../../config/api.config'
+import { getDriveErrorStatus, logDriveError } from '../../utils/publicDriveItem'
 import { NextRequest } from 'next/server'
 
 export const runtime = 'edge'
@@ -63,8 +64,10 @@ export default async function handler(req: NextRequest): Promise<Response> {
       return new Response(JSON.stringify({ error: "The item doesn't have a valid thumbnail." }), { status: 400 })
     }
   } catch (error: any) {
-    return new Response(JSON.stringify({ error: error?.response?.data ?? 'Internal server error.' }), {
-      status: error?.response?.status,
+    logDriveError('Failed to resolve thumbnail', error)
+    const status = getDriveErrorStatus(error)
+    return new Response(JSON.stringify({ error: status === 404 ? 'Item not found.' : 'Internal server error.' }), {
+      status,
     })
   }
 }

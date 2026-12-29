@@ -7,6 +7,7 @@ import siteConfig from '../../../config/site.config'
 import { getAuthPersonInfo, revealObfuscatedToken } from '../../utils/oAuthHandler'
 import { compareHashedToken } from '../../utils/protectedRouteHandler'
 import { getOdAuthTokens, storeOdAuthTokens } from '../../utils/odAuthTokenStore'
+import { getDriveErrorStatus, logDriveError, toPublicDriveItem } from '../../utils/publicDriveItem'
 import { NextRequest, NextResponse } from 'next/server'
 
 export const runtime = 'edge'
@@ -253,14 +254,20 @@ export default async function handler(req: NextRequest): Promise<Response> {
       })
 
       // Extract next page token from full @odata.nextLink
-      const nextPage = folderData['@odata.nextLink']
-        ? folderData['@odata.nextLink'].match(/&\$skiptoken=(.+)/i)[1]
-        : null
+      const nextLink = typeof folderData['@odata.nextLink'] === 'string' ? folderData['@odata.nextLink'] : ''
+      const nextPageMatch = nextLink.match(/[?&]\$skiptoken=([^&]+)/i)
+      const nextPage = nextPageMatch ? nextPageMatch[1] : null
+
+      // Only return the fields the frontend actually uses. In particular, never return
+      // Graph's @odata.context, which contains the account's email/UPN.
+      const folder = {
+        value: Array.isArray(folderData.value) ? folderData.value.map(toPublicDriveItem) : [],
+      }
 
       // Return paging token if specified
       if (nextPage) {
         return NextResponse.json(
-          { folder: folderData, next: nextPage },
+          { folder, next: nextPage },
           {
             headers: {
               'Cache-Control': apiConfig.cacheControlHeader,
@@ -269,7 +276,7 @@ export default async function handler(req: NextRequest): Promise<Response> {
         )
       } else {
         return NextResponse.json(
-          { folder: folderData },
+          { folder },
           {
             headers: {
               'Cache-Control': apiConfig.cacheControlHeader,
@@ -279,7 +286,7 @@ export default async function handler(req: NextRequest): Promise<Response> {
       }
     }
     return NextResponse.json(
-      { file: identityData },
+      { file: toPublicDriveItem(identityData) },
       {
         headers: {
           'Cache-Control': apiConfig.cacheControlHeader,
@@ -287,8 +294,10 @@ export default async function handler(req: NextRequest): Promise<Response> {
       }
     )
   } catch (error: any) {
-    return new Response(JSON.stringify({ error: error?.response?.data ?? 'Internal server error.' }), {
-      status: error?.response?.code ?? 500,
+    logDriveError('Failed to fetch drive item', error)
+    const status = getDriveErrorStatus(error)
+    return new Response(JSON.stringify({ error: status === 404 ? 'Item not found.' : 'Internal server error.' }), {
+      status,
     })
   }
 }

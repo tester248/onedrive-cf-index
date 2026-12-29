@@ -3,6 +3,7 @@ import axios from 'redaxios'
 
 import { driveApi, cacheControlHeader } from '../../../config/api.config'
 import { encodePath, getAccessToken, checkAuthRoute } from '.'
+import { getDriveErrorStatus, logDriveError } from '../../utils/publicDriveItem'
 import { NextRequest } from 'next/server'
 
 export const runtime = 'edge'
@@ -77,8 +78,10 @@ export default async function handler(req: NextRequest): Promise<Response> {
       return new Response(JSON.stringify({ error: 'No download url found.' }), { status: 404, headers: headers })
     }
   } catch (error: any) {
-    return new Response(JSON.stringify({ error: error?.response?.data ?? 'Internal server error.' }), {
-      status: error?.response?.status ?? 500,
+    logDriveError('Failed to resolve raw file URL', error)
+    const status = getDriveErrorStatus(error)
+    return new Response(JSON.stringify({ error: status === 404 ? 'Item not found.' : 'Internal server error.' }), {
+      status,
       headers: headers
     })
   }
