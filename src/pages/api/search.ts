@@ -4,6 +4,7 @@ import type { NextApiRequest, NextApiResponse } from 'next'
 import { encodePath, getAccessToken } from '.'
 import apiConfig from '../../../config/api.config'
 import siteConfig from '../../../config/site.config'
+import { getDriveErrorStatus, logDriveError, toPublicSearchResult } from '../../utils/publicDriveItem'
 import { NextRequest, NextResponse } from 'next/server'
 
 export const runtime = 'edge'
@@ -52,14 +53,16 @@ export default async function handler(req: NextRequest): Promise<Response> {
           top: siteConfig.maxItems,
         },
       })
-      return NextResponse.json(data.value, {
+      const results = Array.isArray(data.value) ? data.value.map(toPublicSearchResult) : []
+      return NextResponse.json(results, {
         headers: {
           'Cache-Control': apiConfig.cacheControlHeader,
         },
       })
     } catch (error: any) {
-      return new Response(JSON.stringify({ error: error?.response?.data ?? 'Internal server error.' }), {
-        status: error?.response?.status ?? 500,
+      logDriveError('Failed to search drive', error)
+      return new Response(JSON.stringify({ error: 'Internal server error.' }), {
+        status: getDriveErrorStatus(error),
       })
     }
   } else {

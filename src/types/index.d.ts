@@ -4,16 +4,13 @@ export type OdAPIResponse = { file?: OdFileObject; folder?: OdFolderObject; next
 // A folder object returned from the OneDrive API. This contains the parameter 'value', which is an array of items
 // inside the folder. The items may also be either files or folders.
 export type OdFolderObject = {
-  '@odata.count': number
-  '@odata.context': string
-  '@odata.nextLink'?: string
   value: Array<{
     id: string
     name: string
     size: number
     lastModifiedDateTime: string
-    file?: { mimeType: string; hashes: { quickXorHash?: string; sha1Hash?: string; sha256Hash?: string } }
-    folder?: { childCount: number; view: { sortBy: string; sortOrder: 'ascending'; viewType: 'thumbnails' } }
+    file?: { mimeType: string; hashes?: { quickXorHash?: string; sha1Hash?: string; sha256Hash?: string } }
+    folder?: { childCount: number }
     image?: OdImageFile
     video?: OdVideoFile
   }>
@@ -21,12 +18,11 @@ export type OdFolderObject = {
 export type OdFolderChildren = OdFolderObject['value'][number]
 // A file object returned from the OneDrive API. This object may contain 'video' if the file is a video.
 export type OdFileObject = {
-  '@odata.context': string
   name: string
   size: number
   id: string
   lastModifiedDateTime: string
-  file: { mimeType: string; hashes: { quickXorHash: string; sha1Hash?: string; sha256Hash?: string } }
+  file: { mimeType: string; hashes?: { quickXorHash?: string; sha1Hash?: string; sha256Hash?: string } }
   image?: OdImageFile
   video?: OdVideoFile
 }
@@ -35,17 +31,10 @@ export type OdImageFile = {
   width?: number
   height?: number
 }
-// A representation of a OneDrive video file. All fields are declared here, but we mainly use 'width' and 'height'.
+// A representation of a OneDrive video file. The site only needs its dimensions.
 export type OdVideoFile = {
-  width: number
-  height: number
-  duration: number
-  bitrate: number
-  frameRate: number
-  audioBitsPerSample: number
-  audioChannels: number
-  audioFormat: string
-  audioSamplesPerSecond: number
+  width?: number
+  height?: number
 }
 export type OdThumbnail = {
   id: string
@@ -57,16 +46,18 @@ export type OdThumbnail = {
 export type OdSearchResult = Array<{
   id: string
   name: string
-  file?: OdFileObject
-  folder?: OdFolderObject
+  size?: number
+  lastModifiedDateTime?: string
+  file?: OdFileObject['file']
+  folder?: OdFolderChildren['folder']
+  image?: OdImageFile
+  video?: OdVideoFile
   path: string
-  parentReference: { id: string; name: string; path: string }
+  parentReference: { path?: string }
 }>
 // API response object for /api/item/?id={id}. This is primarily used for determining the path of the driveItem by ID.
 export type OdDriveItem = {
-  '@odata.context': string
-  '@odata.etag': string
   id: string
   name: string
-  parentReference: { driveId: string; driveType: string; id: string; path: string }
+  parentReference: { path: string }
 }

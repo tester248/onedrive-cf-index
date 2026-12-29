@@ -4,6 +4,7 @@ import axios from 'redaxios'
 import apiConfig from '../../../config/api.config'
 import siteConfig from '../../../config/site.config'
 import { checkAuthRoute, encodePath, getAccessToken } from '.'
+import { getDriveErrorStatus, logDriveError } from '../../utils/publicDriveItem'
 import { NextRequest } from 'next/server'
 
 export const runtime = 'edge'
@@ -265,7 +266,8 @@ export default async function handler(req: NextRequest): Promise<Response> {
       .join('')
 
     const subtitle = opdsConfig.description ? `<subtitle>${escapeXml(opdsConfig.description)}</subtitle>` : ''
-    const author = typeof siteConfig.userPrincipalName === 'string' ? siteConfig.userPrincipalName : opdsConfig.title
+    // Do not expose the owner's Microsoft account email as the feed author.
+    const author = opdsConfig.title
 
     const feed = [
       '<?xml version="1.0" encoding="utf-8"?>',
@@ -282,9 +284,10 @@ export default async function handler(req: NextRequest): Promise<Response> {
 
     return new Response(feed, { status: 200, headers: responseHeaders })
   } catch (error: any) {
+    logDriveError('Failed to build OPDS feed', error)
     responseHeaders['Content-Type'] = 'application/json;charset=utf-8'
-    return new Response(JSON.stringify({ error: error?.response?.data ?? 'Internal server error.' }), {
-      status: error?.response?.status ?? 500,
+    return new Response(JSON.stringify({ error: 'Internal server error.' }), {
+      status: getDriveErrorStatus(error),
       headers: responseHeaders,
     })
   }

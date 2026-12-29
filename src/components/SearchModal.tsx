@@ -53,7 +53,7 @@ function useDriveItemSearch() {
     // Map parentReference to the absolute path of the search result
     data.map(item => {
       item['path'] =
-        'path' in item.parentReference
+        'path' in item.parentReference && item.parentReference.path
           ? // OneDrive International have the path returned in the parentReference field
             `${mapAbsolutePath(item.parentReference.path)}/${encodeURIComponent(item.name)}`
           : // OneDrive for Business/Education does not, so we need extra steps here
